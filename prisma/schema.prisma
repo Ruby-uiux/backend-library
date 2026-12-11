@@ -16,7 +16,14 @@ model Book {
   id Int @id @default(autoincrement())
   title String
   price Int
-  author String
+  authorId Int
+  author Author @relation(fields: [authorId], references: [id])
   isAvailable Boolean @default(true)
   createdAt DateTime @default(now())
+}
+
+model Author {
+  id Int @id @default(autoincrement())
+  name String
+  books Book[]
 }
