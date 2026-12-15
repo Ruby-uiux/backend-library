@@ -64,9 +64,10 @@ export function getPaging(query) {
 }
 
 export async function list(req, res) {
-  const { page, limit, skip } = getPaging(req.query);
-  const where = buildWhere(req.query);
-  const orderBy = buildOrderBy(req.query);
+  const query = req.valid?.query ?? req.query;
+  const { page, limit, skip } = getPaging(query);
+  const where = buildWhere(query);
+  const orderBy = buildOrderBy(query);
 
   const [books, total] = await Promise.all([
     prisma.book.findMany({
@@ -95,7 +96,7 @@ export async function list(req, res) {
 
 export async function getOne(req, res) {
   const book = await prisma.book.findUnique({
-    where: { id: Number(req.params.id) },
+    where: { id: req.valid.params.id },
     include: { author: true }
   });
   if (!book) {
@@ -105,31 +106,8 @@ export async function getOne(req, res) {
 }
 
 export async function create(req, res) {
-  const { title, price, authorId, author, isAvailable } = req.body;
-  if (!title) {
-    return res.status(400).json({ message: "title is required" });
-  }
-
-  let resolvedAuthorId = Number(authorId);
-  if (authorId === undefined && typeof author === "string" && author.trim()) {
-    const existingAuthor = await prisma.author.findFirst({
-      where: { name: author.trim() }
-    });
-    if (existingAuthor) {
-      resolvedAuthorId = existingAuthor.id;
-    } else {
-      const createdAuthor = await prisma.author.create({
-        data: { name: author.trim() }
-      });
-      resolvedAuthorId = createdAuthor.id;
-    }
-  }
-  if (!Number.isInteger(resolvedAuthorId)) {
-    throw { status: 400, message: "authorId тоо байх ёстой" };
-  }
-
   const book = await prisma.book.create({
-    data: { title, price, authorId: resolvedAuthorId, isAvailable },
+    data: req.valid.body,
     include: { author: true }
   });
   res.status(201).json(book);
@@ -137,29 +115,9 @@ export async function create(req, res) {
 
 export async function update(req, res) {
   try {
-    const data = { ...req.body };
-    if (data.authorId !== undefined) {
-      data.authorId = Number(data.authorId);
-      if (!Number.isInteger(data.authorId)) {
-        throw { status: 400, message: "authorId тоо байх ёстой" };
-      }
-    }
-    if (typeof data.author === "string" && data.author.trim()) {
-      let author = await prisma.author.findFirst({
-        where: { name: data.author.trim() }
-      });
-      if (!author) {
-        author = await prisma.author.create({
-          data: { name: data.author.trim() }
-        });
-      }
-      data.authorId = author.id;
-    }
-    delete data.author;
-
     const updated = await prisma.book.update({
-      where: { id: Number(req.params.id) },
-      data,
+      where: { id: req.valid.params.id },
+      data: req.valid.body,
       include: { author: true }
     });
     res.json(updated);
@@ -174,7 +132,7 @@ export async function update(req, res) {
 export async function remove(req, res) {
   try {
     await prisma.book.delete({
-      where: { id: Number(req.params.id) }
+      where: { id: req.valid.params.id }
     });
     res.status(204).send();
   } catch (error) {

@@ -1,5 +1,10 @@
 import "dotenv/config";
 import express from "express";
+import swaggerUi from "swagger-ui-express";
+import YAML from "yaml";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import booksRouter from "./routes/books.router.js";
 import usersRouter from "./routes/users.router.js";
 import { logger } from "./middlewares/logger.js";
@@ -7,9 +12,13 @@ import { notFound, errorHandler } from "./middlewares/error.js";
 
 const app = express();
 const PORT = Number(process.env.PORT) || 4000;
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const openapiPath = path.resolve(__dirname, "..", "openapi.yaml");
+const spec = YAML.parse(fs.readFileSync(openapiPath, "utf8"));
 
 app.use(express.json());
 app.use(logger);
+app.use("/docs", swaggerUi.serve, swaggerUi.setup(spec));
 
 app.get("/", (req, res) => {
   res.json({ message: "Library API", version: "1.0.0" });

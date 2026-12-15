@@ -1,0 +1,151 @@
+openapi: 3.0.3
+info:
+  title: Library API
+  version: 1.0.0
+  description: BED411 номын сангийн API
+servers:
+  - url: http://localhost:4000
+
+paths:
+  /books:
+    get:
+      summary: Номын жагсаалт
+      parameters:
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 50, default: 10 }
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [title, price, createdAt]
+            default: createdAt
+        - name: order
+          in: query
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: desc
+        - name: q
+          in: query
+          schema: { type: string }
+        - name: authorId
+          in: query
+          schema: { type: integer, minimum: 1 }
+      responses:
+        "200":
+          description: Номын жагсаалт
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookList"
+    post:
+      summary: Ном нэмэх
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, price, authorId]
+              properties:
+                title: { type: string, minLength: 1 }
+                price: { type: integer, minimum: 1 }
+                authorId: { type: integer, minimum: 1 }
+                isAvailable: { type: boolean }
+      responses:
+        "201":
+          description: Ном нэмэгдлээ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Book"
+        "400":
+          description: Хүсэлтийн өгөгдөл буруу
+
+  /books/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: integer, minimum: 1 }
+    get:
+      summary: Нэг ном
+      responses:
+        "200":
+          description: Олдсон ном
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Book"
+        "404":
+          description: Олдсонгүй
+    patch:
+      summary: Номыг засах
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title: { type: string, minLength: 1 }
+                price: { type: integer, minimum: 1 }
+                authorId: { type: integer, minimum: 1 }
+                isAvailable: { type: boolean }
+      responses:
+        "200":
+          description: Ном засагдлаа
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Book"
+        "400":
+          description: Хүсэлтийн өгөгдөл буруу
+        "404":
+          description: Олдсонгүй
+    delete:
+      summary: Ном устгах
+      responses:
+        "204":
+          description: Амжилттай устлаа
+        "404":
+          description: Олдсонгүй
+
+components:
+  schemas:
+    Book:
+      type: object
+      properties:
+        id: { type: integer }
+        title: { type: string }
+        price: { type: integer }
+        authorId: { type: integer }
+        isAvailable: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        author:
+          $ref: "#/components/schemas/Author"
+    Author:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+    BookList:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Book"
+        meta:
+          type: object
+          properties:
+            page: { type: integer }
+            limit: { type: integer }
+            total: { type: integer }
+            pages: { type: integer }
+            hasNext: { type: boolean }
+            hasPrev: { type: boolean }
